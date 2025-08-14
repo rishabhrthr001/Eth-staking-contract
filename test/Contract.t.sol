@@ -3,21 +3,36 @@ pragma solidity ^0.8.13;
 
 import "forge-std/Test.sol";
 
-import "src/Contract.sol";
+import "../src/Contract.sol";
+
 
 contract TestContract is Test {
-    Contract c;
+            GoluCoin goluCoin;
 
     function setUp() public {
-        c = new Contract();
+        goluCoin = new GoluCoin(address(this)); 
     }
 
-    function testBar() public {
-        assertEq(uint256(1), uint256(1), "ok");
+    function testInitialSupply() public view{
+       assert(goluCoin.totalSupply() == 0);
+
     }
 
-    function testFoo(uint256 x) public {
-        vm.assume(x < type(uint128).max);
-        assertEq(x + x, x * 2);
+    function test_RevertWhen_NonStakingContractMints() public {
+    vm.startPrank(address(0x5B38Da6a701c568545dCfcB03FcB875f56beddC4));
+    vm.expectRevert(); // Optional: pass revert reason as bytes if known
+    goluCoin.mint(address(0x5B38Da6a701c568545dCfcB03FcB875f56beddC4), 10);
+}
+
+    function testMint() public {
+        goluCoin.mint(0x5B38Da6a701c568545dCfcB03FcB875f56beddC4,10);
+        assert(goluCoin.balanceOf(0x5B38Da6a701c568545dCfcB03FcB875f56beddC4)==10);
     }
+
+    function testChangeStakingContract()public {
+        goluCoin.updateStakingContract(0x5B38Da6a701c568545dCfcB03FcB875f56beddC4);
+        vm.startPrank(0x5B38Da6a701c568545dCfcB03FcB875f56beddC4);
+        goluCoin.mint(0x5B38Da6a701c568545dCfcB03FcB875f56beddC4,10);
+        assert(goluCoin.balanceOf(0x5B38Da6a701c568545dCfcB03FcB875f56beddC4)==10);
+    }   
 }
